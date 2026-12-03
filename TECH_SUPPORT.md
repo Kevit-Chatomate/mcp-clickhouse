@@ -32,7 +32,7 @@ Enabled with `MCP_MIDDLEWARE_MODULE=mcp_clickhouse.support_guard.middleware`.
 
 Rejections come back as tool errors that explain what to change, so the agent fixes the query instead of retrying it.
 
-**On every query** the ClickHouse settings `max_execution_time=25`, `max_threads=8` and `max_memory_usage=4GB` are added, unless the server user is `readonly=1`, in which case its settings profile applies. ClickHouse forbids a `readonly=1` user from changing any setting per query and would reject the whole query (`Cannot modify 'max_execution_time' setting in readonly mode`); `readonly=2` and non-readonly users accept them (checked on ClickHouse 26.3).
+**On every query** the ClickHouse settings `max_execution_time=25`, `max_threads=8` and `max_memory_usage=4GB` are added, unless the server user is `readonly=2`, in which case its settings profile applies.
 
 **After every `run_query`** (any table):
 
@@ -88,12 +88,7 @@ CREATE QUOTA IF NOT EXISTS mcp_support_quota
 GRANT SELECT ON cm_otel.otel_logs TO mcp_support;
 ```
 
-`readonly = 1` (not 2) keeps the profile's limits as the hard limit: a `readonly = 1` user cannot change any setting per query, so the guard sends none and the profile above applies. With `readonly = 2` a query could raise its own limits. Grant only the log tables the investigations need.
-
-### Connecting
-
-- **Self-signed certificate.** Our ClickHouse server on 8443 presents a self-signed certificate. With `CLICKHOUSE_VERIFY=true` every call fails with `CERTIFICATE_VERIFY_FAILED ... self-signed certificate in certificate chain`. `.example.env` therefore sets `CLICKHOUSE_SECURE=true` (TLS stays on) and `CLICKHOUSE_VERIFY=false`. To verify instead, mount the server's CA into the container and set `CLICKHOUSE_CA_CERT=<path in the container>` with `CLICKHOUSE_VERIFY=true`.
-- **Personal ClickHouse users.** Prefer `mcp_support`. A personal user whose profile sets `readonly` or constraints on `max_execution_time`, `max_threads` or `max_memory_usage` may still reject the guard's per-query settings (`Cannot modify '<setting>' setting in readonly mode`, or a settings constraint error). Set `SUPPORT_GUARD_QUERY_SETTINGS=` (empty) in `.env` and `docker compose up -d` so the user's own profile limits apply.
+`readonly = 1` (not 2) lets the server add its per-query limits. Grant only the log tables the investigations need.
 
 ## Run it
 

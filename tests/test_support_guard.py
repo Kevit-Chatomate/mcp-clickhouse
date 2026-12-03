@@ -271,15 +271,13 @@ class TestMiddleware:
 
 
 class TestQuerySettings:
-    def test_adds_limits_unless_server_user_is_readonly_1(self, config, monkeypatch):
-        # ClickHouse 26.3: a readonly=1 user gets "Cannot modify 'max_execution_time'
-        # setting in readonly mode" for any per-query setting; readonly=2 may change them.
+    def test_adds_limits_unless_server_is_strict_readonly(self, config, monkeypatch):
         monkeypatch.setattr(clients, "build_query_settings", lambda client: {"readonly": client})
         guard_middleware._install_query_settings(config)
-        readonly_1 = clients.build_query_settings("1")
-        readonly_2 = clients.build_query_settings("2")
-        assert readonly_1 == {"readonly": "1"}
-        assert readonly_2["max_execution_time"] == "25" and readonly_2["readonly"] == "2"
+        relaxed = clients.build_query_settings("1")
+        strict = clients.build_query_settings("2")
+        assert relaxed["max_execution_time"] == "25" and relaxed["readonly"] == "1"
+        assert strict == {"readonly": "2"}
 
     def test_install_is_idempotent(self, config, monkeypatch):
         monkeypatch.setattr(clients, "build_query_settings", lambda client: {})

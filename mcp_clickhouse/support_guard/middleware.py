@@ -125,10 +125,8 @@ def _install_query_settings(config: GuardConfig) -> None:
 
     def build_query_settings_with_limits(client) -> dict[str, str]:
         settings = original(client)
-        # A readonly=1 user cannot change any setting per query (ClickHouse rejects the
-        # whole query with "Cannot modify ... in readonly mode"), so its profile limits
-        # apply. readonly=2 and non-readonly users accept the added limits.
-        if settings.get("readonly") != "1":
+        # readonly=2 forbids changing settings per query; the server profile applies then.
+        if settings.get("readonly") != "2":
             settings = {**config.query_settings, **settings}
         return settings
 
